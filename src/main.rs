@@ -119,11 +119,14 @@ async fn main() -> Result<()> {
     std::thread::spawn(move || {
         unsafe {
             const MOD_ALT: u32 = 0x0001;
+            const MOD_CONTROL: u32 = 0x0002;
+            const MOD_SHIFT: u32 = 0x0004;
             const MOD_WIN: u32 = 0x0008;
             const MOD_NOREPEAT: u32 = 0x4000;
             const MODS: u32 = MOD_ALT | MOD_WIN | MOD_NOREPEAT;
+            const MODS_WS: u32 = MOD_ALT | MOD_CONTROL | MOD_SHIFT | MOD_WIN | MOD_NOREPEAT;
 
-            // Register global hotkeys using Win + Alt + Key
+            // Register global hotkeys using Win + Alt + Key for window snap
             RegisterHotKey(0, 1, MODS, left_key as u32); // Left
             RegisterHotKey(0, 2, MODS, right_key as u32); // Right
             RegisterHotKey(0, 3, MODS, up_key as u32); // Top (Maximize)
@@ -134,30 +137,45 @@ async fn main() -> Result<()> {
             RegisterHotKey(0, 8, MODS, bottom_right_key as u32); // Bottom-Right
             RegisterHotKey(0, 9, MODS, b'C' as u32); // Center
 
+            // Register global hotkeys using Ctrl + Shift + Alt + Win + [1-9] for workspace switching
+            for i in 1..=9 {
+                let key_char = b'0' + i as u8;
+                RegisterHotKey(0, 9 + i, MODS_WS, key_char as u32);
+            }
+
             let mut msg: MSG = std::mem::zeroed();
             while GetMessageW(&mut msg, 0, 0, 0) != 0 {
                 if msg.message == WM_HOTKEY {
-                    let direction = match msg.wParam {
-                        1 => "left",
-                        2 => "right",
-                        3 => "top",
-                        4 => "bottom",
-                        5 => "top-left",
-                        6 => "top-right",
-                        7 => "bottom-left",
-                        8 => "bottom-right",
-                        9 => "center",
-                        _ => continue,
-                    };
-                    log::debug!("Hotkey window snap triggered: {}", direction);
-                    if let Err(e) = snap_window(direction) {
-                        log::error!("Failed to snap window: {:?}", e);
+                    let id = msg.wParam;
+                    if id >= 1 && id <= 9 {
+                        let direction = match id {
+                            1 => "left",
+                            2 => "right",
+                            3 => "top",
+                            4 => "bottom",
+                            5 => "top-left",
+                            6 => "top-right",
+                            7 => "bottom-left",
+                            8 => "bottom-right",
+                            9 => "center",
+                            _ => continue,
+                        };
+                        log::debug!("Hotkey window snap triggered: {}", direction);
+                        if let Err(e) = snap_window(direction) {
+                            log::error!("Failed to snap window: {:?}", e);
+                        }
+                    } else if id >= 10 && id <= 18 {
+                        let desktop_idx = (id - 10) as u32;
+                        log::debug!("Hotkey switch desktop triggered: {}", desktop_idx + 1);
+                        if let Err(e) = winvd::switch_desktop(desktop_idx) {
+                            log::error!("Failed to switch desktop index {}: {:?}", desktop_idx, e);
+                        }
                     }
                 }
             }
 
             // Unregister hotkeys when exiting
-            for id in 1..=9 {
+            for id in 1..=18 {
                 UnregisterHotKey(0, id);
             }
         }
