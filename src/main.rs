@@ -78,8 +78,44 @@ async fn main() -> Result<()> {
         .spawn()
         .context("Failed to spawn mousemaster.exe process")?;
 
+    // Resolve mousemaster.properties path
+    let properties_path = mousemaster_path.with_file_name("mousemaster.properties");
+    let (up_c, down_c, left_c, right_c) = load_direction_keys(&properties_path);
+
+    let mut top_left = 'u';
+    let mut top_right = 'o';
+    let mut bottom_left = 'n';
+    let mut bottom_right = 'm';
+
+    if up_c == 'w' || up_c == 'W' {
+        top_left = 'q';
+        top_right = 'e';
+        bottom_left = 'z';
+        bottom_right = 'x';
+    } else if up_c == 'i' || up_c == 'I' {
+        top_left = 'u';
+        top_right = 'o';
+        bottom_left = 'n';
+        bottom_right = 'm';
+    }
+
+    let left_key = left_c.to_ascii_uppercase();
+    let right_key = right_c.to_ascii_uppercase();
+    let up_key = up_c.to_ascii_uppercase();
+    let down_key = down_c.to_ascii_uppercase();
+    let top_left_key = top_left.to_ascii_uppercase();
+    let top_right_key = top_right.to_ascii_uppercase();
+    let bottom_left_key = bottom_left.to_ascii_uppercase();
+    let bottom_right_key = bottom_right.to_ascii_uppercase();
+
     // Spawn Windows hotkey thread for window snapping
-    log::info!("Registering global window snap hotkeys (Win+Alt+H/J/K/L/U/I/N/M/C)...");
+    log::info!(
+        "Registering global window snap hotkeys (Win+Alt + {}/{}/{}/{}/corners/C)...",
+        left_key as char,
+        right_key as char,
+        up_key as char,
+        down_key as char
+    );
     std::thread::spawn(move || {
         unsafe {
             const MOD_ALT: u32 = 0x0001;
@@ -88,14 +124,14 @@ async fn main() -> Result<()> {
             const MODS: u32 = MOD_ALT | MOD_WIN | MOD_NOREPEAT;
 
             // Register global hotkeys using Win + Alt + Key
-            RegisterHotKey(0, 1, MODS, b'H' as u32); // Left
-            RegisterHotKey(0, 2, MODS, b'L' as u32); // Right
-            RegisterHotKey(0, 3, MODS, b'K' as u32); // Top (Maximize)
-            RegisterHotKey(0, 4, MODS, b'J' as u32); // Bottom (Minimize)
-            RegisterHotKey(0, 5, MODS, b'U' as u32); // Top-Left
-            RegisterHotKey(0, 6, MODS, b'I' as u32); // Top-Right
-            RegisterHotKey(0, 7, MODS, b'N' as u32); // Bottom-Left
-            RegisterHotKey(0, 8, MODS, b'M' as u32); // Bottom-Right
+            RegisterHotKey(0, 1, MODS, left_key as u32); // Left
+            RegisterHotKey(0, 2, MODS, right_key as u32); // Right
+            RegisterHotKey(0, 3, MODS, up_key as u32); // Top (Maximize)
+            RegisterHotKey(0, 4, MODS, down_key as u32); // Bottom (Minimize)
+            RegisterHotKey(0, 5, MODS, top_left_key as u32); // Top-Left
+            RegisterHotKey(0, 6, MODS, top_right_key as u32); // Top-Right
+            RegisterHotKey(0, 7, MODS, bottom_left_key as u32); // Bottom-Left
+            RegisterHotKey(0, 8, MODS, bottom_right_key as u32); // Bottom-Right
             RegisterHotKey(0, 9, MODS, b'C' as u32); // Center
 
             let mut msg: MSG = std::mem::zeroed();
@@ -250,4 +286,47 @@ fn snap_window(direction: &str) -> Result<()> {
     }
 
     Ok(())
+}
+
+/// Loads the direction keys from mousemaster.properties, defaulting to IJKL.
+fn load_direction_keys(properties_path: &Path) -> (char, char, char, char) {
+    use std::fs::File;
+    use std::io::{BufRead, BufReader};
+
+    let mut up = 'i';
+    let mut down = 'k';
+    let mut left = 'j';
+    let mut right = 'l';
+
+    if let Ok(file) = File::open(properties_path) {
+        let reader = BufReader::new(file);
+        for line in reader.lines().flatten() {
+            let line = line.trim();
+            if line.starts_with('#') || line.is_empty() {
+                continue;
+            }
+            if let Some((k, v)) = line.split_once('=') {
+                let k = k.trim();
+                let v = v.trim();
+                if k == "key-alias.up" {
+                    if let Some(c) = v.chars().next() {
+                        up = c;
+                    }
+                } else if k == "key-alias.down" {
+                    if let Some(c) = v.chars().next() {
+                        down = c;
+                    }
+                } else if k == "key-alias.left" {
+                    if let Some(c) = v.chars().next() {
+                        left = c;
+                    }
+                } else if k == "key-alias.right" {
+                    if let Some(c) = v.chars().next() {
+                        right = c;
+                    }
+                }
+            }
+        }
+    }
+    (up, down, left, right)
 }
