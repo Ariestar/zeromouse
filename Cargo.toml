@@ -1,0 +1,17 @@
+[package]
+name = "mousemaster-daemon"
+version = "0.2.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.4", features = ["derive"] }
+tokio = { version = "1.35", features = ["rt-multi-thread", "macros", "signal", "process"] }
+log = "0.4"
+env_logger = "0.10"
+windows-sys = { version = "0.52", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_Input_KeyboardAndMouse",
+] }
