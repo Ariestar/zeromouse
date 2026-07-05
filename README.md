@@ -88,23 +88,26 @@ graph TD
 
 ---
 
-## 🚀 编译、配置与运行指南
+## 🚀 编译、安装与运行指南
 
-### 1. 编译 Rust 守护进程
-需要安装 [Rust 工具链](https://rustup.rs/)。在控制台中运行编译命令：
+### 1. 全局安装（推荐）
+Zeromouse 支持直接以全局命令行方式启动。在项目根目录下，运行以下命令完成全局编译与安装：
+```nushell
+cargo install --path .
+```
+这会将程序以 **`zeromouse`** 的名字安装到您的 `~/.cargo/bin` 目录中。由于该目录通常已在您的系统 `PATH` 环境变量中，您可以在控制台的**任何路径**下直接运行：
+```nushell
+zeromouse
+```
+> [!TIP]
+> 即使在其他路径启动，`zeromouse` 也会自动回溯并定位到编译时的代码目录，查找并拉起与之配套的 `mousemaster.exe` 和 `mousemaster.properties`，无需任何手动文件拷贝！
+
+### 2. 传统手动编译
+如果您不想全局安装，也可以手动编译出本地的可执行文件：
 ```nushell
 cargo build --release
 ```
-编译成功后，生成的守护进程位于 `target\release\mousemaster-daemon.exe`。
+编译成功后，生成的守护进程位于 `target\release\zeromouse.exe`。
 
-### 2. 配置部署
-1. 下载或拷贝本仓库中的 `mousemaster.properties` 到您本地的 `mousemaster` 安装文件夹中（确保与 `mousemaster.exe` 在同一文件夹下）。
-2. 在该目录下启动 `mousemaster-daemon.exe`，守护进程会自动拉起 `mousemaster.exe` 并完成配置实时热重载。
-
-### 3. 启动运行
-在后台运行守护进程：
-```nushell
-# 日志级别默认已在代码中设置为 debug，不需要手动设置环境变量
-.\target\release\mousemaster-daemon.exe
-```
-建议将其添加至 Windows 的开机自启任务中，以获得流畅的无鼠体验。
+### 3. 配置自启动
+为了日常无鼠体验的连贯性，建议将 `zeromouse` 快捷方式加入 Windows 的开机自启目录中（按 `Win+R`，输入 `shell:startup`，然后创建 `zeromouse` 的快捷方式即可）。

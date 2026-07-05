@@ -1,6 +1,6 @@
 use anyhow::{bail, Context, Result};
 use clap::Parser;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Stdio;
 use tokio::process::Command;
 use tokio::signal;
@@ -16,7 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 #[derive(Parser)]
-#[command(name = "mousemaster-daemon")]
+#[command(name = "zeromouse")]
 #[command(
     about = "A high-performance daemon for mousemaster with native window snapping and global hotkeys",
     long_about = None
@@ -38,7 +38,7 @@ async fn main() -> Result<()> {
         return snap_window(&direction);
     }
 
-    log::info!("Starting mousemaster-daemon...");
+    log::info!("Starting zeromouse...");
 
     // Find paths
     let current_exe = std::env::current_exe().context("Failed to get current executable path")?;
@@ -47,11 +47,20 @@ async fn main() -> Result<()> {
     // Check for mousemaster.exe
     let mut mousemaster_path = current_dir.join("mousemaster.exe");
     if !mousemaster_path.exists() {
-        log::warn!("mousemaster.exe not found in executable directory, falling back to current directory");
+        log::debug!("mousemaster.exe not found in executable directory, checking current directory");
         if let Ok(cwd) = std::env::current_dir() {
-            mousemaster_path = cwd.join("mousemaster.exe");
-        } else {
-            mousemaster_path = PathBuf::from("mousemaster.exe");
+            let cwd_exe = cwd.join("mousemaster.exe");
+            if cwd_exe.exists() {
+                mousemaster_path = cwd_exe;
+            }
+        }
+    }
+    if !mousemaster_path.exists() {
+        log::debug!("mousemaster.exe not found, checking compile-time manifest directory");
+        let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let manifest_exe = manifest_dir.join("mousemaster.exe");
+        if manifest_exe.exists() {
+            mousemaster_path = manifest_exe;
         }
     }
 
@@ -64,7 +73,7 @@ async fn main() -> Result<()> {
 
     if !mousemaster_path.exists() {
         bail!(
-            "Could not find mousemaster.exe at {:?}. Please ensure it is in the same directory as this daemon.",
+            "Could not find mousemaster.exe at {:?}. Please ensure it is in the same directory as this daemon, the current working directory, or the workspace directory.",
             mousemaster_path
         );
     }
