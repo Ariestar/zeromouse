@@ -28,8 +28,8 @@ struct Cli {
 
 #[tokio::main]
 async fn main() -> Result<()> {
-    // Initialize logger
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    // Initialize logger (default to debug level)
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("debug")).init();
 
     let cli = Cli::parse();
 
